@@ -24,7 +24,20 @@
             </TextBlock>
         </Grid>
 
-        <ScrollViewer Grid.Row="1" Padding="24,8,24,24">
+        <NavigationView x:Name="Nav" Grid.Row="1" PaneDisplayMode="Left" IsSettingsVisible="False"
+                        IsBackButtonVisible="Collapsed" OpenPaneLength="200" SelectionChanged="OnNavSelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Dashboard" Tag="dashboard" IsSelected="True"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Diagnostics" Tag="diagnostics"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="DNS" Tag="dns"><NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Optimizer" Tag="optimizer"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Debloater" Tag="debloater"><NavigationViewItem.Icon><FontIcon Glyph="&#xE74D;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Gaming" Tag="gaming"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="History" Tag="history"><NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon></NavigationViewItem>
+            </NavigationView.MenuItems>
+        <Grid>
+        <ContentControl x:Name="PageHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
+        <ScrollViewer x:Name="DashboardPanel" Padding="24,8,24,24">
             <Grid ColumnSpacing="16" RowSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -119,8 +132,8 @@
                         <TextBlock Text="WI-FI" Style="{StaticResource CardLabel}" />
                         <TextBlock Text="Wired connection. Wi-Fi details appear when you're on Wi-Fi."
                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
-                                   Visibility="{x:Bind InverseVisibility(Vm.IsWifi), Mode=OneWay}" />
-                        <StackPanel Spacing="10" Visibility="{x:Bind Visibility(Vm.IsWifi), Mode=OneWay}">
+                                   Visibility="{x:Bind HideIf(Vm.IsWifi), Mode=OneWay}" />
+                        <StackPanel Spacing="10" Visibility="{x:Bind ShowIf(Vm.IsWifi), Mode=OneWay}">
                             <TextBlock Text="{x:Bind Vm.WifiSsid, Mode=OneWay}" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                             <ProgressBar Value="{x:Bind Vm.WifiSignalPercent, Mode=OneWay}" Maximum="100"
@@ -193,5 +206,7 @@
                 </Border>
             </Grid>
         </ScrollViewer>
+        </Grid>
+        </NavigationView>
     </Grid>
 </Window>

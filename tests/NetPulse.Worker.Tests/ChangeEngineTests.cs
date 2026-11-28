@@ -1,3 +1,4 @@
+using NetPulse.Core.Settings;
 using NetPulse.Core.Catalog;
 using NetPulse.Core.Journal;
 using NetPulse.Ipc;

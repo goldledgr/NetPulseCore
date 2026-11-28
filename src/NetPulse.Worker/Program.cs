@@ -64,7 +64,7 @@ internal static partial class Program
 
             var time = TimeProvider.System;
             using var store = JournalStore.Open(Path.Combine(dataDirectory, "journal.db"), time);
-            var engine = new ChangeEngine(store, SettingAccessorRegistry.CreateDefault(), time, Log.Logger);
+            var engine = new ChangeEngine(store, NetPulse.Platform.Settings.PlatformAccessors.CreateRegistry(), time, Log.Logger);
             engine.JournalChanged += () => WriteStatus(dataDirectory, store, time);
 
             bool rebooted = BootTracker.CheckAndRecord(store, time);
@@ -72,7 +72,8 @@ internal static partial class Program
             if (recovered.Count > 0) Log.Information("Recovery handled {Count} change(s)", recovered.Count);
             WriteStatus(dataDirectory, store, time);
 
-            string? expectedClient = IsDevBuild ? null : Path.Combine(AppContext.BaseDirectory, "NetPulse.exe");
+            // The worker ships in a "worker" subfolder next to NetPulse.exe.
+            string? expectedClient = IsDevBuild ? null : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "NetPulse.exe"));
             var validator = new ProcessClientValidator(options!.ClientProcessId, expectedClient);
             var dispatcher = new RequestDispatcher(engine, store, IsDevBuild, Log.Logger);
             var server = new PipeServer(options.PipeName, options.ClientSid, validator, dispatcher, IdleTimeout, Log.Logger);

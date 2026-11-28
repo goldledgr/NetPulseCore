@@ -9,6 +9,19 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="Themes/Tokens.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- Monochrome: replace the Windows accent color (selection bars, progress, checkboxes) with white/grey. -->
+            <Color x:Key="SystemAccentColor">#FFFAFAFA</Color>
+            <Color x:Key="SystemAccentColorLight1">#FFFAFAFA</Color>
+            <Color x:Key="SystemAccentColorLight2">#FFE4E4E7</Color>
+            <Color x:Key="SystemAccentColorLight3">#FFD4D4D8</Color>
+            <Color x:Key="SystemAccentColorDark1">#FFD4D4D8</Color>
+            <Color x:Key="SystemAccentColorDark2">#FFA1A1AA</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF71717A</Color>
+            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#FF09090B" />
+            <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FF09090B" />
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FF09090B" />
+            <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#FF09090B" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

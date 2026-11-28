@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\NetPulse.Core\NetPulse.Core.csproj" />
     <ProjectReference Include="..\NetPulse.Ipc\NetPulse.Ipc.csproj" />
+    <ProjectReference Include="..\NetPulse.Platform\NetPulse.Platform.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="NetPulse.Worker.Tests" />

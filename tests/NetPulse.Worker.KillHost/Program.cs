@@ -1,3 +1,4 @@
+using NetPulse.Core.Settings;
 using NetPulse.Ipc;
 using NetPulse.Worker.Changes;
 using NetPulse.Worker.KillHost;

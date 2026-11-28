@@ -17,7 +17,8 @@ public sealed record ProbeStats(
     double JitterMs,
     double LossPercent,
     int TrailingFailures,
-    int SampleCount);
+    int SampleCount,
+    IReadOnlyList<double> Recent);
 
 /// <summary>
 /// Probes one target once per call: ICMP echo, falling back to TCP-connect timing on port 443 when the
@@ -82,7 +83,7 @@ public sealed class LatencyProber(IPAddress target, bool allowTcpFallback) : IDi
         lock (_lock)
         {
             double? median = _recent.Count == 0 ? null : Statistics.Percentile(_recent.Order().ToArray(), 50);
-            return new ProbeStats(Target, _method, _last, median, _jitter.JitterMs, _loss.LossPercent, _loss.TrailingFailures, _loss.Count);
+            return new ProbeStats(Target, _method, _last, median, _jitter.JitterMs, _loss.LossPercent, _loss.TrailingFailures, _loss.Count, _recent.ToArray());
         }
     }
 

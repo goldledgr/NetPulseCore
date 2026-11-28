@@ -1,3 +1,4 @@
+using NetPulse.Core.Settings;
 using System.Diagnostics;
 using NetPulse.Core.Journal;
 using NetPulse.Worker.Changes;

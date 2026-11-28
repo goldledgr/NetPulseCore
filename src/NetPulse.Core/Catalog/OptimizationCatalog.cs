@@ -224,6 +224,37 @@ public static class OptimizationCatalog
         },
         new()
         {
+            Id = "dns.servers",
+            Title = "DNS servers",
+            Explanation = "The servers that turn website names into addresses. A faster, reliable resolver makes pages and game logins start sooner; it doesn't change download speed.",
+            Mechanism = "SetInterfaceDnsSettings (iphlpapi) NameServer for the adapter; 'automatic' = use the servers your router provides (DHCP)",
+            TradeOffs = "Public resolvers can't see names on your local network or ISP-only services. Only change after a benchmark shows a clear gain.",
+            Grade = EvidenceGrade.Situational,
+            Risk = RiskLevel.Safe,
+            Mode = EntryMode.Writable,
+            AppliesTo = AdapterKind.Wifi | AdapterKind.Ethernet,
+            Target = TargetKind.DnsServers,
+            Keyword = "DnsServers",
+            MeasurementPlan = "DNS benchmark: median and p95 lookup time before vs. after.",
+        },
+        new()
+        {
+            Id = "debloat.deliveryOptimization",
+            Title = "Delivery Optimization sharing",
+            Explanation = "Windows can upload update files to other PCs on the internet. Uploads compete with games and calls for your connection's upload capacity.",
+            Mechanism = @"HKU\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings\DownloadMode (the value the Settings app writes): 0 = off, 1 = PCs on my local network, 3 = PCs on the internet",
+            TradeOffs = "Windows Update still works with any value; it just downloads from Microsoft instead of peers.",
+            Grade = EvidenceGrade.Proven,
+            Risk = RiskLevel.Safe,
+            Mode = EntryMode.Writable,
+            AppliesTo = AdapterKind.System,
+            Target = TargetKind.RegistryValue,
+            Keyword = "DownloadMode",
+            MeasurementPlan = "Upload throughput and latency under load while Windows Update is active.",
+            AllowedValues = new[] { "0", "1", "3" }.ToFrozenSet(StringComparer.Ordinal),
+        },
+        new()
+        {
             Id = "tcp.nagle",
             Title = "Nagle's algorithm / delayed ACK",
             Explanation = "Tweak guides often suggest TcpAckFrequency and TCPNoDelay. Current Windows ignores TCPNoDelay in the registry (apps set it per connection), and most competitive games use UDP, which these don't affect.",

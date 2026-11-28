@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- WinUI 3, unpackaged (PRD Q1): installed by a WiX MSI, runs as a standard user. -->
+  <!-- WinUI 3, unpackaged (PRD Q1): runs as a standard user. The elevated worker is copied into .\worker. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
@@ -15,13 +15,24 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\NetPulse.Core\NetPulse.Core.csproj" />
     <ProjectReference Include="..\NetPulse.Platform\NetPulse.Platform.csproj" />
+    <ProjectReference Include="..\NetPulse.Ipc\NetPulse.Ipc.csproj" />
+    <!-- Build order only; the worker is framework-dependent and copied as a separate program. -->
+    <ProjectReference Include="..\NetPulse.Worker\NetPulse.Worker.csproj" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
   </ItemGroup>
+  <Target Name="CopyWorker" AfterTargets="Build">
+    <ItemGroup>
+      <WorkerFiles Include="..\NetPulse.Worker\bin\$(Configuration)\net10.0-windows\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WorkerFiles)" DestinationFiles="@(WorkerFiles->'$(OutDir)worker\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

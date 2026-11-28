@@ -1,3 +1,4 @@
+using NetPulse.Core.Settings;
 using System.Security.Cryptography;
 using NetPulse.Core.Catalog;
 using NetPulse.Core.Journal;
@@ -64,7 +65,7 @@ public sealed class ChangeEngine
         ArgumentNullException.ThrowIfNull(proposals);
         if (proposals.Count == 0) throw new ChangeEngineException("invalid", "No changes were proposed.");
         if (proposals.Count > MaxProposalsPerBatch) throw new ChangeEngineException("invalid", $"At most {MaxProposalsPerBatch} changes can be applied at once.");
-        if (trigger is not (BatchTrigger.User or BatchTrigger.Profile))
+        if (trigger is not (BatchTrigger.User or BatchTrigger.Profile or BatchTrigger.GamingMode))
             throw new ChangeEngineException("invalid", "That kind of batch can't be requested.");
 
         var items = new List<ChangePreviewItem>(proposals.Count);
@@ -158,7 +159,8 @@ public sealed class ChangeEngine
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            long batchId = _store.CreateBatch(stored.Trigger, stored.ProfileId, isTransient: false);
+            // Gaming Mode changes are transient: recovery reverts them if the app or worker dies mid-session.
+            long batchId = _store.CreateBatch(stored.Trigger, stored.ProfileId, isTransient: stored.Trigger == BatchTrigger.GamingMode);
             var outcomes = new List<EntryOutcome>();
             var applied = new List<(int OutcomeIndex, long EntryId)>();
             bool failed = false;

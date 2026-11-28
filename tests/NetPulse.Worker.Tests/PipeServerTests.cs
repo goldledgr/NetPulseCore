@@ -1,3 +1,4 @@
+using NetPulse.Core.Settings;
 using System.IO.Pipes;
 using System.Security.Principal;
 using NetPulse.Core.Catalog;

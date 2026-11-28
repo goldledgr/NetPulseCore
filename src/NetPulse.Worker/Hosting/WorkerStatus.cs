@@ -20,9 +20,20 @@ public static class WorkerStatus
             ["unresolvedChanges"] = store.CountUnresolved(),
             ["updatedUtc"] = time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture),
         };
-        string path = Path.Combine(directory, FileName);
+        WriteAtomic(Path.Combine(directory, FileName), System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(status)));
+
+        // Read-only copy of the history for the unprivileged UI (same format as a JournalResponse).
+        var journal = new NetPulse.Ipc.JournalResponse(store.GetBatches(200), store.GetBaselines());
+        WriteAtomic(Path.Combine(directory, HistoryFileName),
+            NetPulse.Ipc.MessageFraming.Serialize(new NetPulse.Ipc.ResponseEnvelope(Guid.Empty, journal)));
+    }
+
+    public const string HistoryFileName = "history.json";
+
+    private static void WriteAtomic(string path, byte[] bytes)
+    {
         string temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(status));
+        File.WriteAllBytes(temp, bytes);
         File.Move(temp, path, overwrite: true);
     }
 }

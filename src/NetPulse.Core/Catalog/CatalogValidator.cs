@@ -53,6 +53,9 @@ public static class CatalogValidator
         if (string.IsNullOrWhiteSpace(proposedValue))
             return ValidationResult.Fail("No value was proposed.");
 
+        if (entry.Target == TargetKind.DnsServers)
+            return DnsServerList.TryParse(proposedValue, out _, out string dnsError) ? ValidationResult.Ok : ValidationResult.Fail(dnsError);
+
         if (entry.AllowedValues is { } allowed && !allowed.Contains(proposedValue))
             return ValidationResult.Fail($"'{proposedValue}' isn't an allowed value for '{entry.Title}'.");
 
