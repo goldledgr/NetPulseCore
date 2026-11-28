@@ -37,7 +37,7 @@ public static class JournalStateMachine
             [JournalState.Applying] = [JournalState.Verifying, JournalState.RollingBack],
             [JournalState.Verifying] = [JournalState.Applied, JournalState.PendingReboot, JournalState.RollingBack],
             [JournalState.Applied] = [JournalState.Reverting, JournalState.Drifted],
-            [JournalState.PendingReboot] = [JournalState.Applied, JournalState.Reverting, JournalState.RollingBack],
+            [JournalState.PendingReboot] = [JournalState.Applied, JournalState.Drifted, JournalState.Reverting, JournalState.RollingBack],
             [JournalState.RollingBack] = [JournalState.RolledBack, JournalState.NeedsAttention],
             [JournalState.Reverting] = [JournalState.Reverted, JournalState.NeedsAttention],
             [JournalState.Drifted] = [JournalState.Applied, JournalState.Reverting],

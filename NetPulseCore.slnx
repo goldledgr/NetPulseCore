@@ -2,8 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/NetPulse.App/NetPulse.App.csproj" />
     <Project Path="src/NetPulse.Core/NetPulse.Core.csproj" />
+    <Project Path="src/NetPulse.Ipc/NetPulse.Ipc.csproj" />
+    <Project Path="src/NetPulse.Worker/NetPulse.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/NetPulse.Core.Tests/NetPulse.Core.Tests.csproj" />
+    <Project Path="tests/NetPulse.Worker.KillHost/NetPulse.Worker.KillHost.csproj" />
+    <Project Path="tests/NetPulse.Worker.Tests/NetPulse.Worker.Tests.csproj" />
   </Folder>
 </Solution>

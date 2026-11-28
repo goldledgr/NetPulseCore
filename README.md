@@ -7,16 +7,19 @@ A measurement-first Windows network utility: live connection health, real diagno
 | Milestone | State |
 |---|---|
 | M0 Environment & scaffold | ✅ Done |
-| M1 Core domain (catalog, journal, protected list, metrics, health, DNS codec, diagnostic rules) | ✅ Done, 169 unit tests |
-| M2 IPC + elevated worker | Next |
-| M3–M9 | Planned (PRD §10) |
+| M1 Core domain (catalog, journal rules, protected list, metrics, health, DNS codec, diagnostic rules) | ✅ Done |
+| M2 IPC + elevated worker (secure pipe, change engine, SQLite journal, crash recovery) | ✅ Done |
+| M3 Platform reads + Dashboard UI | Next |
+| M4–M9 | Planned (PRD §10) |
 
-The app doesn't change any system settings yet. The window opens, but there are no screens beyond the shell.
+234 automated tests pass (169 Core, 65 Worker, including a real process-kill recovery test).
+
+The app window opens but has no screens yet, and the UI doesn't call the worker yet. The worker can change exactly one real setting so far (`NetworkThrottlingIndex` in the registry). The other catalog entries get their writers in M5.
 
 ## Requirements
 
 - Windows 11 (x64 or ARM64)
-- .NET 10 SDK (10.0.404 or later 10.0.x feature band)
+- .NET 10 SDK (10.0.404 or a later 10.0.x feature band)
 
 ## Build & test
 
@@ -25,10 +28,10 @@ dotnet build NetPulseCore.slnx
 ```
 
 ```powershell
-dotnet test --project tests\NetPulse.Core.Tests\NetPulse.Core.Tests.csproj
+dotnet test --solution NetPulseCore.slnx
 ```
 
-## Run
+## Run the app
 
 ```powershell
 dotnet run --project src\NetPulse.App\NetPulse.App.csproj
@@ -37,10 +40,20 @@ dotnet run --project src\NetPulse.App\NetPulse.App.csproj
 ## Layout
 
 ```
-src/NetPulse.Core     Domain logic, no Windows APIs (fully unit-tested)
-src/NetPulse.App      WinUI 3 UI (runs as a standard user)
-tests/                Unit tests
-docs/PRD.md           Requirements and architecture
+src/NetPulse.Core      Domain logic, no Windows APIs (fully unit-tested)
+src/NetPulse.Ipc       Typed command contract, message framing, pipe client, UAC launcher
+src/NetPulse.Worker    Elevated worker: pipe server, change engine, journal, crash recovery
+src/NetPulse.App       WinUI 3 UI (runs as a standard user)
+tests/                 Unit tests, plus a kill-test helper process
+docs/PRD.md            Requirements and architecture
 ```
 
-Further projects (`NetPulse.Platform`, `NetPulse.Ipc`, `NetPulse.Worker`) are added in their milestones.
+## How a change happens
+
+1. The app sends `PreviewBatch` with catalog entry IDs only. The worker reads live values, validates them against the catalog and the driver, and returns a diff plus a single-use token.
+2. The user confirms, and the app sends `ApplyBatch(token)`.
+3. For each change, the worker records the original value (on disk, fsync'd), writes the new value, and reads it back. If the read-back doesn't match, it restores the original value.
+4. If one change in a batch fails, the others in that batch are undone.
+5. If the worker dies mid-change, the next start finds the unfinished entry and restores the original value.
+
+Worker data lives in `%ProgramData%\NetPulseCore` (Administrators/SYSTEM write, Users read).

@@ -307,6 +307,7 @@ stateDiagram-v2
   RollingBack --> NeedsAttention: restore failed
   Applied --> PendingReboot: requiresReboot
   PendingReboot --> Applied: verified after reboot
+  PendingReboot --> Drifted: value changed by reboot / outside NetPulse
   Applied --> Reverting: user rollback / transient end
   Reverting --> Reverted
   Applied --> Drifted: current ≠ applied (detected on scan)
@@ -316,7 +317,7 @@ stateDiagram-v2
 
 ### 5.7 Key flows
 - **Apply:** UI calls `PreviewBatch` (elevating the worker if needed) → shows the diff dialog → user confirms → `ApplyBatch` → worker writes a `Pending` row per entry (SQLite WAL, synchronous=FULL) → apply → verify → `Applied`. The UI then runs the "after" measurement.
-- **Crash recovery:** worker start → find rows in `Pending`, `Applying`, `Verifying`, or transient `Applied` → restore the originals → `RolledBack`/`Reverted` → the UI shows a notice. The UI starts the worker at launch only if `journal.db` shows unresolved rows (it's readable by Users).
+- **Crash recovery:** worker start → find rows in `Pending`, `Applying`, `Verifying`, or transient `Applied` → restore the originals → `RolledBack`/`Reverted` → the UI shows a notice. The UI starts the worker at launch only if the worker's `status.json` (in the same folder, readable by Users) reports unresolved changes. The UI doesn't open `journal.db` directly, because a SQLite database in WAL mode can't be read safely from a folder where the reader has no write access.
 - **Drift:** every scan compares live values to the `appliedValue` of `Applied` entries. A mismatch is marked `Drifted`, and the UI shows original / ours / current.
 
 ---
