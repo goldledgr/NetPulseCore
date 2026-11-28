@@ -3,6 +3,7 @@
     <Project Path="src/NetPulse.App/NetPulse.App.csproj" />
     <Project Path="src/NetPulse.Core/NetPulse.Core.csproj" />
     <Project Path="src/NetPulse.Ipc/NetPulse.Ipc.csproj" />
+    <Project Path="src/NetPulse.Platform/NetPulse.Platform.csproj" />
     <Project Path="src/NetPulse.Worker/NetPulse.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">

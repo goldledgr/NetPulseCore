@@ -9,12 +9,13 @@ A measurement-first Windows network utility: live connection health, real diagno
 | M0 Environment & scaffold | ✅ Done |
 | M1 Core domain (catalog, journal rules, protected list, metrics, health, DNS codec, diagnostic rules) | ✅ Done |
 | M2 IPC + elevated worker (secure pipe, change engine, SQLite journal, crash recovery) | ✅ Done |
-| M3 Platform reads + Dashboard UI | Next |
-| M4–M9 | Planned (PRD §10) |
+| M3 Platform reads + live Dashboard UI | ✅ Done |
+| M4 Diagnostics + DNS benchmark/switcher | Next |
+| M5–M9 | Planned (PRD §10) |
 
 234 automated tests pass (169 Core, 65 Worker, including a real process-kill recovery test).
 
-The app window opens but has no screens yet, and the UI doesn't call the worker yet. The worker can change exactly one real setting so far (`NetworkThrottlingIndex` in the registry). The other catalog entries get their writers in M5.
+The app shows a live dashboard (health, throughput, latency/jitter/loss, Wi-Fi, adapter) from real system data. The UI doesn't call the worker yet. The worker can change exactly one real setting so far (`NetworkThrottlingIndex` in the registry). The other catalog entries get their writers in M5.
 
 ## Requirements
 
@@ -41,6 +42,7 @@ dotnet run --project src\NetPulse.App\NetPulse.App.csproj
 
 ```
 src/NetPulse.Core      Domain logic, no Windows APIs (fully unit-tested)
+src/NetPulse.Platform  Read-only Windows integrations: adapter, WLAN, ICMP/TCP probes, connection monitor
 src/NetPulse.Ipc       Typed command contract, message framing, pipe client, UAC launcher
 src/NetPulse.Worker    Elevated worker: pipe server, change engine, journal, crash recovery
 src/NetPulse.App       WinUI 3 UI (runs as a standard user)
