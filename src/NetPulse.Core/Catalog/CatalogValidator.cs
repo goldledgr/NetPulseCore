@@ -56,6 +56,9 @@ public static class CatalogValidator
         if (entry.Target == TargetKind.DnsServers)
             return DnsServerList.TryParse(proposedValue, out _, out string dnsError) ? ValidationResult.Ok : ValidationResult.Fail(dnsError);
 
+        if (entry.Target == TargetKind.QosDscpPolicy)
+            return ExecutableList.TryParse(proposedValue, out _, out string exeError) ? ValidationResult.Ok : ValidationResult.Fail(exeError);
+
         if (entry.AllowedValues is { } allowed && !allowed.Contains(proposedValue))
             return ValidationResult.Fail($"'{proposedValue}' isn't an allowed value for '{entry.Title}'.");
 

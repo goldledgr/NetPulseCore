@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="NetPulse Core">
 
-    <Grid Background="{StaticResource CanvasBrush}">
+    <Grid Background="{ThemeResource CanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="40" />
             <RowDefinition Height="*" />
@@ -17,8 +17,8 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="NetPulse Core" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
-            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}">
+                       Foreground="{ThemeResource TextPrimaryBrush}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}">
                 <Run Text="{x:Bind Vm.HealthGlyph, Mode=OneWay}" />
                 <Run Text="{x:Bind Vm.ConnectionTitle, Mode=OneWay}" />
             </TextBlock>
@@ -58,11 +58,11 @@
                         AutomationProperties.Name="Connection health">
                     <StackPanel Orientation="Horizontal" Spacing="16">
                         <TextBlock Text="{x:Bind Vm.HealthGlyph, Mode=OneWay}" FontSize="28" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                   Foreground="{ThemeResource TextPrimaryBrush}" />
                         <StackPanel VerticalAlignment="Center" Spacing="2">
                             <TextBlock Text="{x:Bind Vm.HealthLabel, Mode=OneWay}" FontSize="20" FontWeight="SemiBold"
-                                       FontFamily="{StaticResource DisplayFont}" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <TextBlock Text="{x:Bind Vm.HealthReason, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontFamily="{StaticResource DisplayFont}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.HealthReason, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
@@ -88,8 +88,8 @@
                         </Grid>
                         <Grid x:Name="SparkHost" Height="64" SizeChanged="OnSparkSizeChanged"
                               AutomationProperties.Name="Throughput, last 60 seconds">
-                            <Polyline x:Name="DownLine" Stroke="{StaticResource TextPrimaryBrush}" StrokeThickness="1.5" />
-                            <Polyline x:Name="UpLine" Stroke="{StaticResource MutedBrush}" StrokeThickness="1.5" />
+                            <Polyline x:Name="DownLine" Stroke="{ThemeResource TextPrimaryBrush}" StrokeThickness="1.5" />
+                            <Polyline x:Name="UpLine" Stroke="{ThemeResource MutedBrush}" StrokeThickness="1.5" />
                         </Grid>
                         <TextBlock Text="Last 60 seconds · white = download, grey = upload" Style="{StaticResource FieldLabel}" />
                     </StackPanel>
@@ -134,13 +134,13 @@
                     <StackPanel Spacing="10">
                         <TextBlock Text="WI-FI" Style="{StaticResource CardLabel}" />
                         <TextBlock Text="Wired connection. Wi-Fi details appear when you're on Wi-Fi."
-                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Visibility="{x:Bind HideIf(Vm.IsWifi), Mode=OneWay}" />
                         <StackPanel Spacing="10" Visibility="{x:Bind ShowIf(Vm.IsWifi), Mode=OneWay}">
                             <TextBlock Text="{x:Bind Vm.WifiSsid, Mode=OneWay}" FontSize="18" FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                       Foreground="{ThemeResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                             <ProgressBar Value="{x:Bind Vm.WifiSignalPercent, Mode=OneWay}" Maximum="100"
-                                         Foreground="{StaticResource TextPrimaryBrush}" Background="{StaticResource InteractiveBrush}"
+                                         Foreground="{ThemeResource TextPrimaryBrush}" Background="{ThemeResource InteractiveBrush}"
                                          AutomationProperties.Name="Signal strength" />
                             <TextBlock Style="{StaticResource FieldLabel}" Text="Signal" />
                             <TextBlock Text="{x:Bind Vm.WifiSignal, Mode=OneWay}" Style="{StaticResource Value}" />
@@ -162,8 +162,8 @@
                         <TextBlock Text="ADAPTER" Style="{StaticResource CardLabel}" />
                         <StackPanel Spacing="2">
                             <TextBlock Text="{x:Bind Vm.AdapterName, Mode=OneWay}" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" />
-                            <TextBlock Text="{x:Bind Vm.AdapterDescription, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                       Foreground="{ThemeResource TextPrimaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.AdapterDescription, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}" />
                         </StackPanel>
                         <Grid ColumnSpacing="24" RowSpacing="12">
                             <Grid.ColumnDefinitions>

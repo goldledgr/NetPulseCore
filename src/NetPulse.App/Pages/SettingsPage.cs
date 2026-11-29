@@ -26,7 +26,7 @@ public sealed class SettingsPage : UserControl
                     Row("Router latency", _rttWarn, _rttCrit, "ms"),
                     Row("Wi-Fi signal (weaker than)", _rssiWarn, _rssiCrit, "dBm"),
                 ], new GridLength(1.4, GridUnitType.Star), new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Star), GridLength.Auto),
-                Ui.Row(12, Centered(Ui.Text("Report Offline after this many missed router probes (1 per second)")), _offline),
+                Ui.Row(12, Centered(Ui.Text("Report Offline after this many missed router probes (1 per second)")), Ui.Named(_offline, "Missed router probes before Offline")),
                 Ui.Row(12,
                     Ui.Primary("Save", (_, _) => Save()),
                     Ui.Secondary("Reset to defaults", (_, _) => { Show(HealthThresholds.Default); Save(); })),
@@ -35,7 +35,7 @@ public sealed class SettingsPage : UserControl
     }
 
     private static UIElement[] Row(string name, NumberBox warn, NumberBox crit, string unit) =>
-        [Centered(Ui.Text(name)), warn, crit, Centered(Ui.Text(unit, secondary: true))];
+        [Centered(Ui.Text(name)), Ui.Named(warn, $"{name} warning level, {unit}"), Ui.Named(crit, $"{name} critical level, {unit}"), Centered(Ui.Text(unit, secondary: true))];
 
     private static TextBlock Centered(TextBlock t)
     {

@@ -52,7 +52,7 @@ public sealed class OptimizerPage : UserControl
         _rows.Clear();
         _list.Children.Clear();
         var adapter = AppServices.Monitor.Snapshot().Adapter;
-        foreach (var entry in OptimizationCatalog.Entries.Where(e => !PageExcluded.Contains(e.Id) && e.Target != TargetKind.ServiceStartType))
+        foreach (var entry in OptimizationCatalog.Entries.Where(e => !PageExcluded.Contains(e.Id) && e.Target is not (TargetKind.ServiceStartType or TargetKind.QosDscpPolicy)))
         {
             Guid? adapterId = entry.AppliesTo == AdapterKind.System ? null : adapter?.InterfaceGuid;
             var accessor = AppServices.Readers.Find(entry);

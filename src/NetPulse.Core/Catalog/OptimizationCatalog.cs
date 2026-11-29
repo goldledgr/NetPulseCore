@@ -267,6 +267,21 @@ public static class OptimizationCatalog
             Target = TargetKind.RegistryValue,
             MeasurementPlan = "None (education only).",
         },
+        new()
+        {
+            Id = "gaming.dscp",
+            Title = "Mark game traffic as high priority (DSCP 46)",
+            Explanation = "Windows tags every packet your game sends with the Expedited Forwarding priority mark. Routers with QoS / SQM that honour DSCP send those packets first when the upload is busy.",
+            Mechanism = @"MSFT_NetQosPolicySettingData (root\StandardCimv2), one policy per program named 'NetPulse Gaming - <program>', AppPathNameMatchCondition = program, DSCPAction = 46",
+            TradeOffs = "Has no effect unless your router (or ISP) honours DSCP marks; many home routers ignore them. Some ISPs clear the marks.",
+            Grade = EvidenceGrade.Situational,
+            Risk = RiskLevel.Safe,
+            Mode = EntryMode.Writable,
+            AppliesTo = AdapterKind.System,
+            Target = TargetKind.QosDscpPolicy,
+            Keyword = "NetPulse Gaming - ",
+            MeasurementPlan = "Game-port latency under upload load (bufferbloat test) with and without the marks.",
+        },
         ..UpdaterServices(),
     ];
 

@@ -29,8 +29,15 @@ public sealed class DebloaterPage : UserControl
                     Ui.Secondary("Off", async (_, _) => await SetDoAsync("0")),
                     Ui.Secondary("Local network only", async (_, _) => await SetDoAsync("1")),
                     Ui.Secondary("Local network + internet", async (_, _) => await SetDoAsync("3"))))),
+            Ui.Card(Ui.Stack(10, Ui.Label("Data used by apps"),
+                Ui.Text("Windows' own per-app byte counts on your current connection (the same numbers as Settings › Network › Data usage).", secondary: true),
+                Ui.Row(12,
+                    Ui.Secondary("Last hour", async (_, _) => await ShowUsageAsync(TimeSpan.FromHours(1))),
+                    Ui.Secondary("Last 24 hours", async (_, _) => await ShowUsageAsync(TimeSpan.FromHours(24))),
+                    Ui.Secondary("Last 7 days", async (_, _) => await ShowUsageAsync(TimeSpan.FromDays(7)))),
+                _usage)),
             Ui.Card(Ui.Stack(10, Ui.Label("Apps with open internet connections"),
-                Ui.Text("Connections only — Windows doesn't let a normal app see per-app byte counts. Many connections from an app you aren't using is a sign it's syncing or updating.", secondary: true),
+                Ui.Text("Live connections right now. Many connections from an app you aren't using is a sign it's syncing or updating.", secondary: true),
                 Ui.Secondary("Scan again", (_, _) => Scan()), _connections)),
             Ui.Card(Ui.Stack(10, Ui.Label("Updaters that start with Windows"),
                 Ui.Text("Known third-party updaters can be switched to Manual so they don't run at every boot. The app can still start them to check for updates, and History can undo it.", secondary: true),
@@ -41,6 +48,35 @@ public sealed class DebloaterPage : UserControl
     }
 
     private readonly StackPanel _updaters = Ui.Stack(8);
+    private readonly StackPanel _usage = Ui.Stack(8);
+
+    private async Task ShowUsageAsync(TimeSpan window)
+    {
+        _usage.Children.Clear();
+        _usage.Children.Add(Ui.Text("Reading…", secondary: true));
+        try
+        {
+            var list = await AppUsageReader.ReadAsync(window);
+            _usage.Children.Clear();
+            if (list.Count == 0)
+            {
+                _usage.Children.Add(Ui.Text("Windows has no usage recorded for this period yet.", secondary: true));
+                return;
+            }
+            _usage.Children.Add(Ui.Table(["App", "Downloaded", "Uploaded", "Total"],
+                list.Take(15).Select(u => new UIElement[]
+                {
+                    Ui.Text(u.Name), Ui.Mono(AppUsageReader.FormatBytes(u.BytesReceived)),
+                    Ui.Mono(AppUsageReader.FormatBytes(u.BytesSent)), Ui.Mono(AppUsageReader.FormatBytes(u.Total)),
+                }),
+                new GridLength(2, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto));
+        }
+        catch (Exception ex)
+        {
+            _usage.Children.Clear();
+            _usage.Children.Add(Ui.Text(ex.Message, secondary: true));
+        }
+    }
 
     private static bool IsKnownUpdater(string serviceName) => OptimizationCatalog.Entries
         .Where(e => e.Target == TargetKind.ServiceStartType)
@@ -78,7 +114,7 @@ public sealed class DebloaterPage : UserControl
             {
                 Ui.Text(r.Entry.Title.Split(':')[0]), Ui.Mono(r.Service, 12),
                 Ui.Mono(r.Refusal is null ? ValueNames.Display(r.Entry.Id, r.Current) : r.Refusal, 12),
-                Changeable(r) ? Ui.Secondary("Set to Manual", async (_, _) => await SetUpdatersAsync([r.Entry])) : Ui.Text(""),
+                Changeable(r) ? Ui.Named(Ui.Secondary("Set to Manual", async (_, _) => await SetUpdatersAsync([r.Entry])), $"Set {r.Entry.Title.Split(':')[0]} to Manual") : Ui.Text(""),
             }),
             new GridLength(1.3, GridUnitType.Star), new GridLength(1.5, GridUnitType.Star), GridLength.Auto, GridLength.Auto));
         if (pending.Count > 1)
@@ -125,6 +161,7 @@ public sealed class DebloaterPage : UserControl
         foreach (var s in found) s.Dispose();
         _ = RefreshDoAsync();
         _ = RefreshUpdatersAsync();
+        _ = ShowUsageAsync(TimeSpan.FromHours(24));
     }
 
     private async Task RefreshDoAsync()

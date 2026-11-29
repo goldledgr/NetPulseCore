@@ -56,6 +56,8 @@ public enum TargetKind
     TransitionTechnology,
     /// <summary>A third-party service's start type. Keyword is the service name, or a prefix ending in '*'.</summary>
     ServiceStartType,
+    /// <summary>NetPulse-owned Windows QoS policies (one per program). Value is an <see cref="ExecutableList"/>.</summary>
+    QosDscpPolicy,
 }
 
 /// <summary>Inclusive numeric range a value must fall in.</summary>

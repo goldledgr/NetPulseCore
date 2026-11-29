@@ -3,6 +3,8 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using NetPulse.App.Services;
+using NetPulse.Core.Catalog;
+using NetPulse.Core.Settings;
 using NetPulse.Ipc;
 using NetPulse.Platform.Diagnostics;
 using NetPulse.Platform.Network;
@@ -17,7 +19,7 @@ public sealed class GamingPage : UserControl
     private readonly TextBlock _modeStatus = Ui.Text("", secondary: true);
     private readonly Button _modeButton;
     private readonly StackPanel _games = Ui.Stack(6);
-    private readonly TextBox _gameInput = new() { PlaceholderText = "Game executable name, e.g. valorant.exe", MinWidth = 320 };
+    private readonly TextBox _gameInput = Ui.Named(new TextBox { PlaceholderText = "Game executable name, e.g. valorant.exe", MinWidth = 320 }, "Game executable name");
     private readonly StackPanel _contention = Ui.Stack(6);
     private readonly ProgressBar _bloatProgress = new() { Maximum = 1, Visibility = Visibility.Collapsed };
     private readonly TextBlock _bloatResult = Ui.Text("", size: 14);
@@ -31,7 +33,7 @@ public sealed class GamingPage : UserControl
         _modeButton = Ui.Primary("Start Gaming Mode", async (_, _) => await ToggleModeAsync());
         Content = Ui.Page("Gaming", "Keeps background traffic out of the way while you play. Gaming Mode undoes itself when you stop it, close NetPulse, or your game exits.",
             Ui.Card(Ui.Stack(10, Ui.Label("Gaming Mode"),
-                Ui.Text("While on: Windows Update stops sharing updates with other PCs (Delivery Optimization off), so it doesn't upload during matches.", secondary: true),
+                Ui.Text("While on: Windows Update stops sharing updates with other PCs (Delivery Optimization off), and traffic from your listed games is marked high priority (DSCP 46) for routers that honour it.", secondary: true),
                 Ui.Row(12, _modeButton), _modeStatus,
                 Ui.Label("Your games"), Ui.Text("If a listed game is running when Gaming Mode starts, Gaming Mode ends automatically when the game closes.", secondary: true, size: 12),
                 Ui.Row(12, _gameInput, Ui.Secondary("Add", (_, _) => AddGame())), _games)),
@@ -57,7 +59,14 @@ public sealed class GamingPage : UserControl
     {
         if (_gamingBatchId is null)
         {
-            var result = await ChangeFlow.RunAsync(XamlRoot, [new ChangeProposal("debloat.deliveryOptimization", null, "0")], BatchTrigger.GamingMode, "gaming-mode", "Start Gaming Mode");
+            var proposals = await BuildProposalsAsync();
+            if (proposals.Count == 0)
+            {
+                await Ui.MessageAsync(XamlRoot, "Nothing to change",
+                    "Delivery Optimization is controlled by a Group Policy on this PC, and no games are listed for priority marking. Add a game below, then start Gaming Mode again.");
+                return;
+            }
+            var result = await ChangeFlow.RunAsync(XamlRoot, proposals, BatchTrigger.GamingMode, "gaming-mode", "Start Gaming Mode");
             if (result is { AllSucceeded: true }) { _gamingBatchId = result.BatchId; _sawGameRunning = AnyGameRunning(); }
         }
         else
@@ -65,6 +74,23 @@ public sealed class GamingPage : UserControl
             await StopModeAsync(showErrors: true);
         }
         UpdateModeUi();
+    }
+
+    /// <summary>Only what this PC allows: DO is skipped when a policy owns it; DSCP marks only when games are listed.</summary>
+    private static async Task<List<ChangeProposal>> BuildProposalsAsync()
+    {
+        var list = new List<ChangeProposal>();
+        var doEntry = OptimizationCatalog.Find("debloat.deliveryOptimization")!;
+        try
+        {
+            var facts = await Task.Run(() => AppServices.Readers.Find(doEntry)!.GetFactsAsync(new SettingTarget(doEntry, null), CancellationToken.None));
+            if (!facts.IsManagedByPolicy) list.Add(new ChangeProposal(doEntry.Id, null, "0"));
+        }
+        catch (Exception ex) { Debug.WriteLine(ex); }
+
+        if (AppServices.Settings.GameExecutables.Count > 0)
+            list.Add(new ChangeProposal("gaming.dscp", null, ExecutableList.Format(AppServices.Settings.GameExecutables.Take(ExecutableList.MaxCount))));
+        return list;
     }
 
     public static async Task<bool> StopModeAsync(bool showErrors, XamlRoot? root = null)
@@ -117,7 +143,7 @@ public sealed class GamingPage : UserControl
     {
         _games.Children.Clear();
         foreach (var g in AppServices.Settings.GameExecutables.ToList())
-            _games.Children.Add(Ui.Row(12, Ui.Mono(g), Ui.Secondary("Remove", (_, _) => { AppServices.Settings.GameExecutables.Remove(g); AppServices.Settings.Save(); RenderGames(); })));
+            _games.Children.Add(Ui.Row(12, Ui.Mono(g), Ui.Named(Ui.Secondary("Remove", (_, _) => { AppServices.Settings.GameExecutables.Remove(g); AppServices.Settings.Save(); RenderGames(); }), $"Remove {g}")));
     }
 
     private void RefreshContention()

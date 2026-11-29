@@ -26,6 +26,7 @@ public static class PlatformAccessors
         new MtuAccessor(),
         new DnsServersAccessor(),
         new ServiceStartTypeAccessor(),
+        new QosDscpPolicyAccessor(),
     ];
 
     public static SettingAccessorRegistry CreateRegistry() => new(All);

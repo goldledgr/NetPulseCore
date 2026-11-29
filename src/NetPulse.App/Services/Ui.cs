@@ -1,5 +1,7 @@
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
@@ -12,7 +14,21 @@ internal static class Ui
     public static Style Style(string key) => (Style)Application.Current.Resources[key];
 
     public static Border Card(UIElement child) => new() { Style = Style("CardStyle"), Child = child };
-    public static TextBlock Label(string text) => new() { Text = text.ToUpperInvariant(), Style = Style("CardLabel") };
+    public static TextBlock Label(string text)
+    {
+        // Card labels are section headings for screen readers, read in normal case rather than spelled out.
+        var t = new TextBlock { Text = text.ToUpperInvariant(), Style = Style("CardLabel") };
+        AutomationProperties.SetName(t, text);
+        AutomationProperties.SetHeadingLevel(t, AutomationHeadingLevel.Level2);
+        return t;
+    }
+
+    /// <summary>Gives a control the name a screen reader announces (for inputs without a visible label of their own).</summary>
+    public static T Named<T>(T element, string name) where T : DependencyObject
+    {
+        AutomationProperties.SetName(element, name);
+        return element;
+    }
     public static TextBlock Mono(string text, double size = 13) => new() { Text = text, Style = Style("Value"), FontSize = size };
 
     public static TextBlock Text(string text, bool secondary = false, double size = 14, bool bold = false) => new()
@@ -93,9 +109,9 @@ internal static class Ui
     /// <summary>Standard page frame: title, subtitle, then content cards.</summary>
     public static ScrollViewer Page(string title, string subtitle, params UIElement[] content)
     {
-        var s = Stack(16, Stack(4,
-            new TextBlock { Text = title, FontSize = 26, FontWeight = FontWeights.SemiBold, FontFamily = (FontFamily)Application.Current.Resources["DisplayFont"], Foreground = Brush("TextPrimaryBrush") },
-            Text(subtitle, secondary: true)));
+        var heading = new TextBlock { Text = title, FontSize = 26, FontWeight = FontWeights.SemiBold, FontFamily = (FontFamily)Application.Current.Resources["DisplayFont"], Foreground = Brush("TextPrimaryBrush") };
+        AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
+        var s = Stack(16, Stack(4, heading, Text(subtitle, secondary: true)));
         foreach (var c in content) s.Children.Add(c);
         return new ScrollViewer { Content = s, Padding = new Thickness(24, 8, 24, 24) };
     }
