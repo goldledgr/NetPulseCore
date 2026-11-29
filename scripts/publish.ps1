@@ -14,5 +14,11 @@ if (Test-Path $worker) { Remove-Item $worker -Recurse -Force }
 dotnet publish (Join-Path $root 'src\NetPulse.Worker\NetPulse.Worker.csproj') -c Release -r $Runtime --self-contained -o $worker -nologo
 if ($LASTEXITCODE) { throw 'Worker publish failed' }
 
+# The app can't start without its UI resources; fail here rather than ship a build that crashes.
+# (The compiled .xbf pages are embedded in NetPulse.pri.)
+foreach ($required in 'NetPulse.pri', 'worker\NetPulse.Worker.exe') {
+    if (-not (Test-Path (Join-Path $out $required))) { throw "Publish output is missing $required" }
+}
+
 Copy-Item (Join-Path $PSScriptRoot 'install.ps1'), (Join-Path $PSScriptRoot 'uninstall.ps1') $out
 Write-Host "Published to $out"
