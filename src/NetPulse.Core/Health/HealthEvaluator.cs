@@ -27,6 +27,22 @@ public sealed record HealthThresholds
     public int OfflineConsecutiveFailures { get; init; } = 5;
 
     public static HealthThresholds Default { get; } = new();
+
+    /// <summary>Why these thresholds can't be used, or null when they're consistent.</summary>
+    public string? Validate()
+    {
+        if (!(LossDegradedPercent > 0 && LossDegradedPercent <= LossCriticalPercent && LossCriticalPercent <= 100))
+            return "Packet loss: the warning level must be above 0 and no higher than the critical level (max 100%).";
+        if (!(JitterDegradedMs > 0 && JitterDegradedMs <= JitterCriticalMs && JitterCriticalMs <= 1000))
+            return "Jitter: the warning level must be above 0 and no higher than the critical level (max 1000 ms).";
+        if (!(GatewayRttDegradedMs > 0 && GatewayRttDegradedMs <= GatewayRttCriticalMs && GatewayRttCriticalMs <= 1000))
+            return "Router latency: the warning level must be above 0 and no higher than the critical level (max 1000 ms).";
+        if (!(RssiDegradedDbm <= -20 && RssiCriticalDbm <= RssiDegradedDbm && RssiCriticalDbm >= -100))
+            return "Wi-Fi signal: the warning level must be -20 dBm or lower, and the critical level weaker still (min -100 dBm).";
+        if (OfflineConsecutiveFailures is < 2 or > 60)
+            return "Offline detection must be between 2 and 60 missed probes.";
+        return null;
+    }
 }
 
 /// <summary>Live metrics feeding the health badge. Null means "not measured / not applicable".</summary>

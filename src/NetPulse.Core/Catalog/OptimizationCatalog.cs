@@ -267,7 +267,47 @@ public static class OptimizationCatalog
             Target = TargetKind.RegistryValue,
             MeasurementPlan = "None (education only).",
         },
+        ..UpdaterServices(),
     ];
+
+    /// <summary>Start types a service-start-type entry can hold.</summary>
+    public static FrozenSet<string> ServiceStartTypes { get; } =
+        new[] { "Automatic", "AutomaticDelayed", "Manual", "Disabled" }.ToFrozenSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Well-known third-party auto-updaters (PRD DBL-3). Only "Manual" can be proposed (restores may use any of <see cref="ServiceStartTypes"/>): the app's own
+    /// update check can still start the service, so updates keep working. Microsoft and VPN services
+    /// are never listed, and the worker refuses any service whose binary lives under Windows.
+    /// </summary>
+    private static IEnumerable<CatalogEntryDefinition> UpdaterServices() =>
+        new (string Id, string Name, string Service)[]
+        {
+            ("google", "Google Updater", "GoogleUpdaterService*"),
+            ("googleInternal", "Google Updater (internal)", "GoogleUpdaterInternalService*"),
+            ("googleLegacy", "Google Update (legacy)", "gupdate"),
+            ("brave", "Brave Update", "brave"),
+            ("asus", "ASUS Update", "asus"),
+            ("lghub", "Logitech G HUB Updater", "LGHUBUpdaterService"),
+            ("adobe", "Adobe Acrobat Update", "AdobeARMservice"),
+            ("mozilla", "Mozilla Maintenance", "MozillaMaintenance"),
+            ("dropbox", "Dropbox Update", "dbupdate"),
+        }.Select(u => new CatalogEntryDefinition
+        {
+            Id = $"service.updater.{u.Id}",
+            Title = $"{u.Name}: start only when needed",
+            Explanation = $"{u.Name} is set to start with Windows. Switching it to Manual stops it running at every boot; the app can still start it to check for updates.",
+            Mechanism = $"Service start type of '{u.Service}' via ChangeServiceConfigW",
+            TradeOffs = "Updates may arrive a little later. A running updater keeps running until it exits or the PC restarts.",
+            Grade = EvidenceGrade.Situational,
+            Risk = RiskLevel.Safe,
+            Mode = EntryMode.Writable,
+            AppliesTo = AdapterKind.System,
+            Target = TargetKind.ServiceStartType,
+            Keyword = u.Service,
+            MeasurementPlan = "Boot-time background connections from the updater, before vs. after.",
+            // Built inline: this runs during the Entries initializer, before later static fields exist.
+            AllowedValues = new[] { "Manual" }.ToFrozenSet(StringComparer.Ordinal),
+        });
 
     private static readonly FrozenDictionary<string, CatalogEntryDefinition> ById =
         Entries.ToFrozenDictionary(e => e.Id, StringComparer.Ordinal);

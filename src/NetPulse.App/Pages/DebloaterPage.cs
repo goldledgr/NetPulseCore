@@ -7,6 +7,7 @@ using NetPulse.Core.Safety;
 using NetPulse.Core.Settings;
 using NetPulse.Ipc;
 using NetPulse.Platform.Network;
+using NetPulse.Platform.Settings;
 
 namespace NetPulse.App.Pages;
 
@@ -31,9 +32,63 @@ public sealed class DebloaterPage : UserControl
             Ui.Card(Ui.Stack(10, Ui.Label("Apps with open internet connections"),
                 Ui.Text("Connections only — Windows doesn't let a normal app see per-app byte counts. Many connections from an app you aren't using is a sign it's syncing or updating.", secondary: true),
                 Ui.Secondary("Scan again", (_, _) => Scan()), _connections)),
-            Ui.Card(Ui.Stack(10, Ui.Label("Background updaters and telemetry"),
-                Ui.Text("Report only in this version. To stop a third-party updater, use that app's own settings.", secondary: true), _services)));
+            Ui.Card(Ui.Stack(10, Ui.Label("Updaters that start with Windows"),
+                Ui.Text("Known third-party updaters can be switched to Manual so they don't run at every boot. The app can still start them to check for updates, and History can undo it.", secondary: true),
+                _updaters)),
+            Ui.Card(Ui.Stack(10, Ui.Label("Other updaters and telemetry"),
+                Ui.Text("Report only. Microsoft services and anything not on NetPulse's known-updater list aren't changed.", secondary: true), _services)));
         Loaded += (_, _) => Scan();
+    }
+
+    private readonly StackPanel _updaters = Ui.Stack(8);
+
+    private static bool IsKnownUpdater(string serviceName) => OptimizationCatalog.Entries
+        .Where(e => e.Target == TargetKind.ServiceStartType)
+        .Any(e => e.Keyword!.EndsWith('*')
+            ? serviceName.StartsWith(e.Keyword[..^1], StringComparison.OrdinalIgnoreCase)
+            : serviceName.Equals(e.Keyword, StringComparison.OrdinalIgnoreCase));
+
+    private async Task RefreshUpdatersAsync()
+    {
+        _updaters.Children.Clear();
+        var rows = await Task.Run(() => OptimizationCatalog.Entries
+            .Where(e => e.Target == TargetKind.ServiceStartType)
+            .Select(e => (Entry: e, Service: ServiceStartTypeAccessor.FindInstalled(e)))
+            .Where(x => x.Service is not null)
+            .Select(x =>
+            {
+                string? current = null, refusal = ServiceStartTypeAccessor.RefusalReason(x.Service!);
+                try { current = AppServices.Readers.Find(x.Entry)!.ReadAsync(new SettingTarget(x.Entry, null), CancellationToken.None).Result; }
+                catch (Exception ex) { refusal ??= ex.InnerException?.Message ?? ex.Message; }
+                return (x.Entry, Service: x.Service!, Current: current, Refusal: refusal);
+            }).ToList());
+
+        if (rows.Count == 0)
+        {
+            _updaters.Children.Add(Ui.Text("None of the known updaters are installed.", secondary: true));
+            return;
+        }
+
+        static bool Changeable((CatalogEntryDefinition Entry, string Service, string? Current, string? Refusal) r) =>
+            r.Refusal is null && r.Current is "Automatic" or "AutomaticDelayed";
+
+        var pending = rows.Where(Changeable).ToList();
+        _updaters.Children.Add(Ui.Table(["Updater", "Service", "Starts", ""],
+            rows.Select(r => new UIElement[]
+            {
+                Ui.Text(r.Entry.Title.Split(':')[0]), Ui.Mono(r.Service, 12),
+                Ui.Mono(r.Refusal is null ? ValueNames.Display(r.Entry.Id, r.Current) : r.Refusal, 12),
+                Changeable(r) ? Ui.Secondary("Set to Manual", async (_, _) => await SetUpdatersAsync([r.Entry])) : Ui.Text(""),
+            }),
+            new GridLength(1.3, GridUnitType.Star), new GridLength(1.5, GridUnitType.Star), GridLength.Auto, GridLength.Auto));
+        if (pending.Count > 1)
+            _updaters.Children.Add(Ui.Primary($"Set all {pending.Count} to Manual", async (_, _) => await SetUpdatersAsync(pending.Select(p => p.Entry).ToList())));
+    }
+
+    private async Task SetUpdatersAsync(IReadOnlyList<CatalogEntryDefinition> entries)
+    {
+        await ChangeFlow.RunAsync(XamlRoot, entries.Select(e => new ChangeProposal(e.Id, null, "Manual")).ToList(), BatchTrigger.User, null, "Stop updaters starting with Windows");
+        await RefreshUpdatersAsync();
     }
 
     private void Scan()
@@ -50,7 +105,7 @@ public sealed class DebloaterPage : UserControl
 
         _services.Children.Clear();
         var found = ServiceController.GetServices()
-            .Where(s => !ProtectedServices.IsProtected(s.ServiceName)
+            .Where(s => !ProtectedServices.IsProtected(s.ServiceName) && !IsKnownUpdater(s.ServiceName)
                 && (s.ServiceName.Contains("update", StringComparison.OrdinalIgnoreCase) || s.DisplayName.Contains("update", StringComparison.OrdinalIgnoreCase)
                     || s.ServiceName is "DiagTrack" or "XblAuthManager" or "XblGameSave" or "XboxNetApiSvc"))
             .OrderBy(s => s.DisplayName).ToList();
@@ -62,12 +117,14 @@ public sealed class DebloaterPage : UserControl
                 {
                     "DiagTrack" => "Windows telemetry. Measured traffic is usually tiny; change the diagnostic data level in Settings › Privacy.",
                     "XblAuthManager" or "XblGameSave" or "XboxNetApiSvc" => "Needed for the Xbox app, Game Pass sign-in and cloud saves.",
-                    _ => "Third-party updater. Usually idle; runs briefly to check for updates.",
+                    _ when ServiceStartTypeAccessor.RefusalReason(s.ServiceName) is not null => "Part of Windows or another Microsoft product. NetPulse doesn't change these.",
+                    _ =>"Third-party updater. Usually idle; runs briefly to check for updates.",
                 }, secondary: true, size: 12),
             }),
             new GridLength(1.5, GridUnitType.Star), GridLength.Auto, GridLength.Auto, new GridLength(2, GridUnitType.Star)));
         foreach (var s in found) s.Dispose();
         _ = RefreshDoAsync();
+        _ = RefreshUpdatersAsync();
     }
 
     private async Task RefreshDoAsync()

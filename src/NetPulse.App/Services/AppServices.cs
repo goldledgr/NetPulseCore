@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NetPulse.Core.Health;
 using NetPulse.Core.Settings;
 using NetPulse.Ipc;
 using NetPulse.Platform.Monitoring;
@@ -9,10 +10,11 @@ namespace NetPulse.App.Services;
 /// <summary>App-wide services. The monitor and readers run unelevated; only <see cref="Worker"/> elevates.</summary>
 public static class AppServices
 {
-    public static ConnectionMonitor Monitor { get; } = new();
+    // Settings first: the monitor is created with the saved thresholds.
+    public static UserSettings Settings { get; } = UserSettings.Load();
+    public static ConnectionMonitor Monitor { get; } = new(thresholds: Settings.Thresholds);
     public static WorkerConnection Worker { get; } = new();
     public static SettingAccessorRegistry Readers { get; } = PlatformAccessors.CreateRegistry();
-    public static UserSettings Settings { get; } = UserSettings.Load();
 }
 
 /// <summary>Per-user preferences in %LOCALAPPDATA%\NetPulseCore\settings.json.</summary>
@@ -21,10 +23,17 @@ public sealed class UserSettings
     private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetPulseCore", "settings.json");
 
     public List<string> GameExecutables { get; set; } = [];
+    public HealthThresholds Thresholds { get; set; } = HealthThresholds.Default;
 
     public static UserSettings Load()
     {
-        try { return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath)) ?? new(); }
+        try
+        {
+            var s = JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath)) ?? new();
+            // A hand-edited or damaged file falls back to the defaults rather than breaking the badge.
+            if (s.Thresholds is null || s.Thresholds.Validate() is not null) s.Thresholds = HealthThresholds.Default;
+            return s;
+        }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
 

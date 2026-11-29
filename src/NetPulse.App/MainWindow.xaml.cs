@@ -62,6 +62,7 @@ public sealed partial class MainWindow : Window
                 "optimizer" => new OptimizerPage(),
                 "debloater" => new DebloaterPage(),
                 "gaming" => new GamingPage(),
+                "settings" => new SettingsPage(),
                 _ => new HistoryPage(),
             };
             if (tag != "history") _pages[tag] = page; // History re-reads on each visit

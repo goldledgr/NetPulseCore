@@ -31,7 +31,14 @@ public sealed class ConnectionMonitor : IAsyncDisposable
     private readonly WlanService? _wlan = WlanService.TryOpen();
     private readonly ThroughputCalculator _throughput = new();
     private readonly LatencyProber _external;
-    private readonly HealthThresholds _thresholds;
+    private volatile HealthThresholds _thresholds;
+
+    /// <summary>Thresholds for the health badge; takes effect on the next sample.</summary>
+    public HealthThresholds Thresholds
+    {
+        get => _thresholds;
+        set => _thresholds = value.Validate() is { } error ? throw new ArgumentException(error, nameof(value)) : value;
+    }
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lock = new();
     private Task? _sampleLoop, _probeLoop;

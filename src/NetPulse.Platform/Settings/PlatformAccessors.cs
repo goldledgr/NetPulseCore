@@ -25,6 +25,7 @@ public static class PlatformAccessors
         new PowerSchemeAccessor(),
         new MtuAccessor(),
         new DnsServersAccessor(),
+        new ServiceStartTypeAccessor(),
     ];
 
     public static SettingAccessorRegistry CreateRegistry() => new(All);

@@ -130,6 +130,7 @@ internal static class ValueNames
         ("debloat.deliveryOptimization", "0") => "Off",
         ("debloat.deliveryOptimization", "1") => "Local network only",
         ("debloat.deliveryOptimization", "3") => "Local network + internet",
+        (_, "AutomaticDelayed") => "Automatic (delayed start)",
         _ => value,
     };
 }

@@ -54,6 +54,8 @@ public enum TargetKind
     IpInterface,
     DnsServers,
     TransitionTechnology,
+    /// <summary>A third-party service's start type. Keyword is the service name, or a prefix ending in '*'.</summary>
+    ServiceStartType,
 }
 
 /// <summary>Inclusive numeric range a value must fall in.</summary>
