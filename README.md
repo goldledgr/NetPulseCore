@@ -70,3 +70,7 @@ tests/                 Unit tests, plus a kill-test helper process
 scripts/               publish / install / uninstall
 docs/PRD.md            Requirements and architecture
 ```
+
+## License
+
+[MIT](LICENSE)
